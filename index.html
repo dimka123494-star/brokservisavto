@@ -65,7 +65,8 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', 'AW-18171698074');
+  gtag('config', 'AW-18171698074', { allow_enhanced_conversions: true });
+  document.addEventListener('submit',function(e){try{var f=e.target,em=f.querySelector('input[type=email]'),ph=f.querySelector('input[type=tel],input[name*=phone]'),d={};if(em&&/@/.test(em.value))d.email=em.value.trim().toLowerCase();if(ph){var n=ph.value.replace(/\D/g,'');if(n.length===10&&n[0]==='0')n='38'+n;if(n.length>=11)d.phone_number='+'+n;}if(d.email||d.phone_number)gtag('set','user_data',d);}catch(x){}},true);
   gtag('config', 'G-19NJK32NMN');
 
   (function(){
