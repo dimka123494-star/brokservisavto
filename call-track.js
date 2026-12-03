@@ -9,6 +9,7 @@
   var SUPABASE_URL = "https://rhduokjaawmorcyiuviy.supabase.co";
   var SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJoZHVva2phYXdtb3JjeWl1dml5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA4NDE1NDgsImV4cCI6MjA5NjQxNzU0OH0.usjLWtdJW0OJt8dgUfCnkVljKN6kpG7vJ907Y_XWieg";
   var CALL_LABEL = "AW-18171698074/QROzCMjg18QdEJq3-NhD"; // напр. "AW-18171698074/XXXXXXXX" — конверсія «Дзвінок із сайту» в Google Ads (коли створимо)
+  var CONTACT_LABEL = "AW-18171698074/5GutCNnZ26UdEJq3-NhD"; // існуюча основна конверсія «Контакт»
   var KEY = "bsa_attr", TTL = 30 * 864e5, GAP = 30 * 60e3;
 
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
@@ -70,6 +71,12 @@
       if (typeof window.gtag === "function") {
         window.gtag("event", c.ch === "call" ? "phone_call_click" : "messenger_click", { channel: c.ch, page: location.pathname, service: svc || "" });
         if (CALL_LABEL && c.ch === "call") window.gtag("event", "conversion", { send_to: CALL_LABEL });
+        // основна конверсія «Контакт»: частина сторінок шле її через onclick="gtagCallConversion()",
+        // а на сторінках договору її не було — шлемо тут, якщо в посилання немає власного onclick
+        if (!/gtag(Call|Telegram)Conversion/.test(a.getAttribute("onclick") || "") && (c.ch === "call" || c.ch === "telegram")) {
+          if (typeof window.__loadGtag === "function") window.__loadGtag();
+          window.gtag("event", "conversion", { send_to: CONTACT_LABEL, event_category: "contact", event_label: c.ch === "call" ? "phone_call" : "telegram_click" });
+        }
       }
     } catch (x) { /* */ }
 
