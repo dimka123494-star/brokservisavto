@@ -38,6 +38,26 @@
     return null;
   }
 
+  // ── 1б. мітка джерела в КОЖНІЙ заявці з форм (форми шлють у /rest/v1/leads напряму) ─
+  function attrJson() {
+    var at = getAttr(); if (!at) return null;
+    var u = {}; Object.keys(at).forEach(function (k) { if (k !== "ts") u[k] = at[k]; });
+    return JSON.stringify(u).slice(0, 500);
+  }
+  if (window.fetch && !window.__bsaFetchWrapped) {
+    window.__bsaFetchWrapped = true;
+    var _fetch = window.fetch;
+    window.fetch = function (url, opt) {
+      try {
+        if (typeof url === "string" && url.indexOf("/rest/v1/leads") > 0 && opt && /post/i.test(opt.method || "") && typeof opt.body === "string") {
+          var b = JSON.parse(opt.body), aj = attrJson();
+          if (b && !Array.isArray(b) && aj && !b.utm) { b.utm = aj; opt = Object.assign({}, opt, { body: JSON.stringify(b) }); }
+        }
+      } catch (e) { /* */ }
+      return _fetch.call(this, url, opt);
+    };
+  }
+
   // ── 2. послуга за сторінкою ────────────────────────────────────────────
   function service() {
     var u = location.pathname;
@@ -49,6 +69,24 @@
   function kyivTime() {
     try { return new Date().toLocaleString("uk-UA", { timeZone: "Europe/Kyiv", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); }
     catch (e) { return new Date().toISOString(); }
+  }
+
+  // ── 2б. орієнтовна цінність конверсії за послугою (типова ціна з сайту, грн).
+  // Google Ads бере її, лише якщо в дії-конверсії вибрано «окрема цінність для кожної конверсії».
+  var VALUES = { "Договір купівлі-продажу": 2500, "Оцінка / експертиза": 2000, "Розмитнення": 4800 };
+  var VALUED = ["AW-18171698074/K4vRCNbZ26UdEJq3-NhD", "AW-18171698074/5GutCNnZ26UdEJq3-NhD"]; // заявка з форми, «Контакт»
+  if (typeof window.gtag === "function" && !window.__bsaGtagWrapped) {
+    window.__bsaGtagWrapped = true;
+    var _gtag = window.gtag;
+    window.gtag = function (a, b, c) {
+      try {
+        if (a === "event" && b === "conversion" && c && VALUED.indexOf(c.send_to) >= 0 && c.value == null) {
+          var v = VALUES[service()];
+          if (v) arguments[2] = Object.assign({}, c, { value: v, currency: "UAH" });
+        }
+      } catch (e) { /* */ }
+      return _gtag.apply(this, arguments);
+    };
   }
 
   // ── 3. клік по контакту ────────────────────────────────────────────────
