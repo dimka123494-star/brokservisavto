@@ -297,7 +297,15 @@ const AUTO_SERVICES = ["Підбір авто","Авто зі США","Розм�
 /* послуги бухгалтерського напряму — значення мають збігатися з формою на clerk.tax */
 const ACC_SERVICES = ["Бухгалтерський облік","Податкове планування","Зарплатний облік","Реєстрація бізнесу","Аудит / відновлення обліку","Юридичний супровід","Весь комплекс послуг"];
 const SERVICES = [...AUTO_SERVICES, ...ACC_SERVICES];
-const isAcc = s => ACC_SERVICES.includes(s);
+/* послуги без полів авто (бухгалтерія, юридичні тощо); ОСЦПВ — з полями авто */
+const CAR_EXTRA = ["ОСЦПВ"];
+const isAcc = s => !!s && !AUTO_SERVICES.includes(s) && !CAR_EXTRA.includes(s);
+/* групи послуг для селектів — беруться з воронок у налаштуваннях */
+const serviceGroups = cfg => { const seen=new Set(AUTO_SERVICES); const g=[{label:"Авто",items:AUTO_SERVICES}];
+  (cfg.pipelines||[]).forEach(p=>{const items=(p.services||[]).filter(x=>!seen.has(x)); items.forEach(x=>seen.add(x)); if(items.length) g.push({label:p.name,items});});
+  return g; };
+const allServices = cfg => serviceGroups(cfg).flatMap(g=>g.items);
+const ServiceOptions = ({cfg}) => serviceGroups(cfg).map(g=><optgroup key={g.label} label={g.label}>{g.items.map(s=><option key={s}>{s}</option>)}</optgroup>);
 
 const ORIGINS = ["США","Європа","Корея","ОАЕ","Україна"];
 const srcColor = s => SOURCES[s] || "#64748b";
@@ -593,7 +601,7 @@ function Dash({leads:allLeads,cfg,openCard}){
   const avg=w.length?Math.round(wsum/w.length):0;
   const byStage=pStages.map(s=>({...s,c:leads.filter(l=>inP(l)&&l.stage===s.name).length}));
   const maxS=Math.max(1,...byStage.map(b=>b.c));
-  const bySvc=SERVICES.map(s=>({s,c:leads.filter(l=>l.service===s).length})).filter(x=>x.c);
+  const bySvc=allServices(cfg).map(s=>({s,c:leads.filter(l=>l.service===s).length})).filter(x=>x.c);
   const maxSv=Math.max(1,...bySvc.map(x=>x.c));
   const bySrc=Object.keys(SOURCES).map(s=>({s,c:leads.filter(l=>l.source===s).length})).filter(x=>x.c);
   const maxSr=Math.max(1,...bySrc.map(x=>x.c));
@@ -699,7 +707,7 @@ function Leads({leads,cfg,openCard}){
       <select value={fmo} onChange={e=>setFmo(e.target.value)}><option value="">Усі місяці</option>{MONTHS.map((m,i)=><option key={i} value={i}>{m}</option>)}</select>
       <select value={fsrc} onChange={e=>setFsrc(e.target.value)}><option value="">Усі джерела</option>{srcList.map(s=><option key={s}>{s}</option>)}</select>
       <select value={fs} onChange={e=>setFs(e.target.value)}><option value="">Усі етапи</option>{[...new Set(allStages(cfg).map(s=>s.name))].map(n=><option key={n}>{n}</option>)}</select>
-      <select value={fsv} onChange={e=>setFsv(e.target.value)}><option value="">Усі послуги</option>{SERVICES.map(s=><option key={s}>{s}</option>)}</select>
+      <select value={fsv} onChange={e=>setFsv(e.target.value)}><option value="">Усі послуги</option>{allServices(cfg).map(s=><option key={s}>{s}</option>)}</select>
       <select value={fm} onChange={e=>setFm(e.target.value)}><option value="">Усі менеджери</option>{cfg.managers.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select>
     </div>
     <div className="panel np"><div className="tw"><table>
@@ -846,8 +854,7 @@ function Card({lead,cfg,onClose,updateLead,requestStage,delLead}){
         <F l="Місто"><input value={f.city||""} onChange={e=>set("city",e.target.value)}/></F>
         <F l="Тип клієнта"><select value={f.client_type||"Фіз. особа"} onChange={e=>set("client_type",e.target.value)}><option>Фіз. особа</option><option>Юр. особа</option></select></F>
         <F l="Послуга"><select value={f.service||""} onChange={e=>setService(e.target.value)}>
-          <optgroup label="Авто">{AUTO_SERVICES.map(s=><option key={s}>{s}</option>)}</optgroup>
-          <optgroup label="Бухгалтерія">{ACC_SERVICES.map(s=><option key={s}>{s}</option>)}</optgroup>
+          <ServiceOptions cfg={cfg}/>
         </select></F>
         {!accEdit&&<>
           <F l="Марка"><input value={f.car_brand||""} onChange={e=>set("car_brand",e.target.value)}/></F>
@@ -905,8 +912,7 @@ function AddLead({cfg,onClose,addLead}){
       <F l="Місто"><input value={f.city} onChange={e=>set("city",e.target.value)}/></F>
       <F l="Тип клієнта"><select value={f.client_type} onChange={e=>set("client_type",e.target.value)}><option>Фіз. особа</option><option>Юр. особа</option></select></F>
       <F l="Послуга"><select value={f.service} onChange={e=>setService(e.target.value)}>
-        <optgroup label="Авто">{AUTO_SERVICES.map(s=><option key={s}>{s}</option>)}</optgroup>
-        <optgroup label="Бухгалтерія">{ACC_SERVICES.map(s=><option key={s}>{s}</option>)}</optgroup>
+        <ServiceOptions cfg={cfg}/>
       </select></F>
       {!acc&&<>
         <F l="Марка"><input value={f.car_brand} onChange={e=>set("car_brand",e.target.value)}/></F>
