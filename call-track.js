@@ -8,7 +8,7 @@
   "use strict";
   var SUPABASE_URL = "https://rhduokjaawmorcyiuviy.supabase.co";
   var SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJoZHVva2phYXdtb3JjeWl1dml5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA4NDE1NDgsImV4cCI6MjA5NjQxNzU0OH0.usjLWtdJW0OJt8dgUfCnkVljKN6kpG7vJ907Y_XWieg";
-  var CALL_LABEL = ""; // напр. "AW-18171698074/XXXXXXXX" — конверсія «Дзвінок із сайту» в Google Ads (коли створимо)
+  var CALL_LABEL = "AW-18171698074/QROzCMjg18QdEJq3-NhD"; // напр. "AW-18171698074/XXXXXXXX" — конверсія «Дзвінок із сайту» в Google Ads (коли створимо)
   var KEY = "bsa_attr", TTL = 30 * 864e5, GAP = 30 * 60e3;
 
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
