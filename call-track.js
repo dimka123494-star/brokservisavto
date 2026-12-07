@@ -98,6 +98,23 @@
     return null;
   }
 
+  function msgText(svc, code) {
+    var what = {
+      "Договір купівлі-продажу": "Цікавить оформлення договору купівлі-продажу авто.",
+      "Оцінка / експертиза": "Цікавить оцінка авто.",
+      "Розмитнення": "Цікавить розмитнення авто.",
+    }[svc] || "Маю питання щодо авто.";
+    return "Добрий день! " + what + " Код заявки: " + code;
+  }
+  function withText(href, ch, text) {
+    var base = href.replace(/[?&](text|draft)=[^&]*/g, "");
+    if (ch === "telegram") {
+      base = base.replace(/\?$/, "");
+      return base + (base.indexOf("?") < 0 ? "?" : "&") + "text=" + encodeURIComponent(text);
+    }
+    return base + (base.indexOf("?") < 0 ? "?" : "&") + "draft=" + encodeURIComponent(text);
+  }
+
   document.addEventListener("click", function (e) {
     var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
     if (!a) return;
@@ -119,8 +136,17 @@
     } catch (x) { /* */ }
 
     // одна картка на канал за 30 хв, щоб повторні натискання не плодили дублікати
-    var dk = "bsa_ct_" + c.ch, last = +(ss(dk) || 0);
-    if (Date.now() - last < GAP) return;
+    var dk = "bsa_ct_" + c.ch, last = +(ss(dk) || 0), fresh = Date.now() - last >= GAP;
+
+    // Telegram / Viber: чат відкривається з готовим текстом і кодом заявки,
+    // той самий код пишемо в картку CRM — менеджер знаходить її пошуком «BSA-1234»
+    var code = null;
+    if (c.ch === "telegram" || c.ch === "viber") {
+      code = (!fresh && ss(dk + "_code")) || ("BSA-" + (1000 + Math.floor(Math.random() * 9000)));
+      ss(dk + "_code", code);
+      try { a.setAttribute("href", withText(a.getAttribute("href"), c.ch, msgText(svc, code))); } catch (x) { /* */ }
+    }
+    if (!fresh) return;
     ss(dk, String(Date.now()));
 
     var from = at && at.gclid ? "Google Ads" : at && at.utm_source ? at.utm_source : (ss("bsa_ref") ? "перехід з " + ss("bsa_ref") : "прямий захід / пошук");
@@ -132,7 +158,7 @@
       service: svc,
       stage: "Новий лід",
       utm: utm,
-      details: (c.ch === "call"
+      details: (code ? "Код заявки: " + code + " — клієнт надішле його в повідомленні.\n" : "") + (c.ch === "call"
         ? "Відвідувач натиснув " + c.what + " о " + kyivTime() + " (Київ). Номер клієнта сайт не знає — коли буде дзвінок приблизно в цей час, допишіть сюди телефон, ім'я й результат."
         : "Відвідувач відкрив " + c.what + " о " + kyivTime() + " (Київ). Знайдіть його повідомлення приблизно в цей час і допишіть контакт.") +
         "\nСторінка: " + location.pathname + "\nДжерело: " + from + "\nПристрій: " + (/Mobi|Android|iPhone/i.test(navigator.userAgent) ? "телефон" : "комп'ютер"),

@@ -696,13 +696,13 @@ function Leads({leads,cfg,openCard}){
     if(!inPeriod(l,fy,fmo))return false;
     if(fs&&l.stage!==fs)return false; if(fm&&l.manager_id!==fm)return false; if(fsv&&l.service!==fsv)return false;
     if(fsrc&&l.source!==fsrc)return false;
-    if(q){const t=((l.name||"")+(l.phone||"")+(l.car_brand||"")+(l.car_model||"")+(l.vin||"")+(l.city||"")).toLowerCase();if(!t.includes(q.toLowerCase()))return false;}
+    if(q){const t=((l.name||"")+(l.phone||"")+(l.car_brand||"")+(l.car_model||"")+(l.vin||"")+(l.city||"")+(l.details||"")).toLowerCase();if(!t.includes(q.toLowerCase()))return false;}
     return true;
   }),[leads,q,fs,fm,fsv,fy,fmo,fsrc]);
   const sumFee=rows.reduce((a,l)=>a+(+l.fee||0),0);
   return <>
     <div className="filters">
-      <div className="search"><span className="muted">⌕</span><input placeholder="Пошук: клієнт, телефон, авто, VIN…" value={q} onChange={e=>setQ(e.target.value)}/></div>
+      <div className="search"><span className="muted">⌕</span><input placeholder="Пошук: клієнт, телефон, авто, VIN, код BSA-…" value={q} onChange={e=>setQ(e.target.value)}/></div>
       <select value={fy} onChange={e=>setFy(e.target.value)}><option value="">Усі роки</option>{years.map(y=><option key={y} value={y}>{y}</option>)}</select>
       <select value={fmo} onChange={e=>setFmo(e.target.value)}><option value="">Усі місяці</option>{MONTHS.map((m,i)=><option key={i} value={i}>{m}</option>)}</select>
       <select value={fsrc} onChange={e=>setFsrc(e.target.value)}><option value="">Усі джерела</option>{srcList.map(s=><option key={s}>{s}</option>)}</select>
