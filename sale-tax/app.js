@@ -8,6 +8,9 @@ const iso = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') 
 const plus = (s, n) => { const [y,m,d] = s.split('-').map(Number); return iso(new Date(y, m-1, d+n)); };
 const ua = s => s.split('-').reverse().join('.');
 const days = n => { const a=n%10,b=n%100; return n + (a===1&&b!==11 ? ' день' : a>1&&a<5&&(b<12||b>14) ? ' дні' : ' днів'); };
+const DMG = { none: 'без пошкоджень', body: 'кузов', accident: 'було ДТП', airbags: 'подушки', engine: 'двигун', gearbox: 'коробка', suspension: 'ходова', flood: 'затоплення' };
+const damages = () => [...document.querySelectorAll('#dmg input:checked')].map(i => i.value);
+let sentNo = '', ownQ = ''; // ownQ – номер або VIN, до якого належать дані про стан авто
 let DB = null, type = 'car', picked = null, missing = false, example = true, found = null, summary = '';
 
 const thisYear = new Date().getFullYear();
@@ -45,7 +48,9 @@ function draw() {
   if (reg && reg > sale) { $('out').innerHTML = '<p class="note">Дата продажу раніша за дату реєстрації. Перевірте дати.</p>'; return; }
   const saleYear = Number(sale.slice(0, 4)), made = Number($('year').value);
   if (made > saleYear) { $('out').innerHTML = '<p class="note">Рік випуску пізніший за рік продажу. Перевірте дані.</p>'; return; }
-  if (picked) {
+  const kmOk = $('km').value !== '';
+  if (picked && !kmOk) h += `<h2>Вкажіть пробіг</h2><p>Без нього не порахувати середньоринкову вартість ${esc($('brand').value)} ${esc(picked[0])}.</p>`;
+  else if (picked) {
     mv = marketValue(type, picked[1], made, saleYear, num('km'));
     h += `<h2>Середньоринкова вартість</h2><p class="big" id="mv">${uah(mv.value)}</p><p class="sub">${esc($('brand').value)} ${esc(picked[0])}, ${made}</p>
     <div class="row"><span>Ціна нового такого авто</span><b>${uah(picked[1])}</b></div>
@@ -61,6 +66,7 @@ function draw() {
   const base = Math.max(price, floor), t = taxRate({ sale, reg, order, inherited, type });
   const sum = (b, r) => Math.round(b * r) / 100, total = t ? sum(base, t.pit) + sum(base, t.mil) : 0;
   if (!t) h += `<div class="tax"><p>Вкажіть дату реєстрації: з 2027 року від неї залежить ставка.</p></div>`;
+  else if (t.pit && picked && !kmOk) h += `<div class="tax"><p>Ставка – ${pct(t.pit + t.mil)}. Щоб побачити суму, вкажіть пробіг.</p></div>`;
   else if (!base && t.pit) h += `<div class="tax"><p>Ставка – ${pct(t.pit + t.mil)}. Щоб побачити суму, вкажіть ціну договору або вартість зі звіту про оцінку.</p></div>`;
   else {
     const why = { third: 'Третій і наступні продажі за рік оподатковують за повною ставкою.', short: 'Авто у вас менше 183 днів.', first: 'Перший продаж за рік, умови виконано.', second: 'Другий продаж за рік.', truck: 'Для вантажних авто пільги на перший продаж немає.' }[t.why];
@@ -75,14 +81,15 @@ function draw() {
     h += `<h2>Правило 183 днів</h2><div class="bar" role="img" aria-label="${n} зі 183 днів"><i style="width:${Math.min(100, n / 183 * 100)}%"></i></div><p>На день продажу авто у вас ${days(n)}. ${n < 183 ? `Ставка ${order === 1 && type !== 'truck' ? '0%' : '10%'} надійно діє з <b id="free">${ua(free)}</b>${order === 1 ? ', якщо це буде перший продаж у тому році' : ', якщо це буде другий продаж у тому році'}.` : n === 183 ? 'Рівно 183 дні: за законом цього досить, але податкова пише «понад 183». Безпечніше продати наступного дня.' : 'Строк виконано.'}</p>`;
     if (sale < '2027-01-01') h += `<p class="hint">Для продажу до 31.12.2026 строк володіння ще не має значення.</p>`;
   }
+  if (t && t.pit && mv && !appr && damages().some(x => x !== 'none')) h += `<p class="note">Ви вказали пошкодження. Середньоринкова вартість їх не враховує, а звіт про оцінку враховує, тому податок за ним може бути меншим.</p>`;
   $('out').innerHTML = h;
   const name = found ? found.title : type === 'truck' ? 'Вантажне авто' : missing ? $('brand').value : $('brand').value + ' ' + (picked ? picked[0] : '');
-  summary = [name, made + ' р.', found && found.q, num('km') && 'пробіг ' + num('km').toLocaleString('uk-UA') + ' км', mv && 'середньоринкова ' + uah(mv.value), price && 'ціна договору ' + uah(price), t && (base || !t.pit) && 'податок ' + uah(total), reg && 'реєстрація ' + ua(reg), 'продаж ' + ua(sale)].filter(Boolean).join(', ');
+  summary = [name, made + ' р.', found && found.q, num('km') && 'пробіг ' + num('km').toLocaleString('uk-UA') + ' км', mv && 'середньоринкова ' + uah(mv.value), price && 'ціна договору ' + uah(price), t && (!t.pit || (base && (!picked || kmOk))) && 'податок ' + uah(total), reg && 'реєстрація ' + ua(reg), 'продаж ' + ua(sale), damages().length && 'стан: ' + damages().map(x => DMG[x]).join(', '), sentNo && 'дані й фото № ' + sentNo].filter(Boolean).join(', ');
   const msg = 'Добрий день! Потрібна оцінка авто для продажу. ' + (example ? '' : summary);
   $('tg').href = 'https://t.me/Dimakrykun95?text=' + encodeURIComponent(msg);
 }
 
-const group = id => { const n = num(id); $(id).value = n ? n.toLocaleString('uk-UA') : ''; };
+const group = id => { const n = num(id); $(id).value = n || (id === 'km' && /0/.test($(id).value)) ? n.toLocaleString('uk-UA') : ''; };
 $('f').addEventListener('submit', e => e.preventDefault());
 $('f').addEventListener('input', e => {
   touched();
@@ -135,7 +142,7 @@ $('vf').addEventListener('submit', async e => {
     const [car, own] = await Promise.all([call('vehicle-check', { action: 'summary', q }), call('own-since', { q }).catch(() => null), ready]);
     if (my !== run) return;
     if (!DB) throw new Error('prices');
-    if (!car.found || !car.vehicle || !car.vehicle.brand) { touched(); hideFound(); if (type !== 'truck') { picked = null; missing = false; $('model').value = ''; } $('reg').value = ''; draw(); $('vm').textContent = 'Цього авто немає у відкритих даних МВС. Оберіть марку й модель у формі нижче.'; return; }
+    if (!car.found || !car.vehicle || !car.vehicle.brand) { touched(); hideFound(); setOwn(q); if (type !== 'truck') { picked = null; missing = false; $('model').value = ''; } $('reg').value = ''; draw(); $('vm').textContent = 'Цього авто немає у відкритих даних МВС. Оберіть марку й модель у формі нижче.'; return; }
     fill(q, car, own);
     try { gtag('event', 'sale_tax_lookup', { found: true }); } catch {}
   } catch (x) {
@@ -146,7 +153,7 @@ $('vf').addEventListener('submit', async e => {
 
 function fill(q, car, own) {
   const v = car.vehicle, kind = String(v.kind || '').toUpperCase();
-  touched(); hideFound(); picked = null; missing = false; $('model').value = '';
+  touched(); hideFound(); setOwn(q); picked = null; missing = false; $('model').value = '';
   for (const i of ['km','price','appr','reg']) $(i).value = '';
   $('order').value = '1'; $('inh').checked = false; $('sale').value = iso(new Date());
   found = { q, title: [v.brand, v.model].filter(Boolean).join(' '), market: car.market_price && car.market_price.usd ? car.market_price : null };
@@ -191,6 +198,67 @@ $('lead').addEventListener('submit', async e => {
     try { gtag('set', 'user_data', { phone_number: phone }); gtag('event', 'conversion', { send_to: 'AW-18171698074/K4vRCNbZ26UdEJq3-NhD' }); } catch {}
   } catch (x) { console.error('Заявка:', x); m.style.color = 'var(--red)'; m.textContent = 'Не вдалося надіслати. Зателефонуйте: +38 098 172 23 42.'; }
   finally { $('ls').disabled = false; }
+});
+
+// ── Стан авто від власника: функція owner-report у базі НомерОК. Лише зі згодою й після натискання кнопки. ──
+let shots = [];
+const CONSENT = '2026-12-26';
+function say(t, c) { $('om').style.color = c ? 'var(--' + c + ')' : ''; $('om').textContent = t; }
+function drawShots() {
+  $('phl').replaceChildren(...shots.map((s, i) => {
+    const b = document.createElement('button'), im = document.createElement('img'), x = document.createElement('span');
+    b.type = 'button'; b.setAttribute('aria-label', 'Прибрати фото ' + (i + 1)); im.src = s.url; im.alt = ''; x.textContent = '×'; b.append(im, x);
+    b.onclick = () => { URL.revokeObjectURL(s.url); shots.splice(i, 1); drawShots(); }; return b;
+  }));
+}
+function setOwn(q) { resetOwn(); ownQ = q; $('oq').hidden = !q; $('oq').textContent = q ? 'Авто: ' + q : ''; }
+function resetOwn() {
+  shots.forEach(s => URL.revokeObjectURL(s.url)); shots = []; drawShots(); sentNo = '';
+  document.querySelectorAll('#dmg input').forEach(i => { i.checked = false; }); $('dn').value = $('en').value = ''; $('oc').checked = false; $('os').disabled = false; say('');
+}
+// до 1600 px і заново в JPEG: так зникають геолокація та інші дані знімка
+function shrink(file) {
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob(b => b ? ok({ blob: b, url: URL.createObjectURL(b) }) : no(new Error('encode')), 'image/jpeg', 0.82);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); no(new Error('decode')); };
+    im.src = url;
+  });
+}
+$('ph').addEventListener('change', async () => {
+  const files = [...$('ph').files]; $('ph').value = ''; let bad = 0; say('');
+  for (const f of files.slice(0, 6 - shots.length)) { try { shots.push(await shrink(f)); } catch { bad++; } }
+  drawShots();
+  if (bad) say('Деякі фото не вдалося відкрити. Спробуйте інші.', 'red'); else if (files.length && shots.length === 6) say('Додано 6 фото, це максимум.');
+});
+$('dmg').addEventListener('change', e => {
+  if (e.target.checked) document.querySelectorAll('#dmg input').forEach(i => { if (i !== e.target && (e.target.value === 'none' || i.value === 'none')) i.checked = false; });
+  draw();
+});
+$('own').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!ownQ) { say('Спочатку введіть номер або VIN угорі сторінки.', 'red'); $('q').focus(); return; }
+  if (!$('km').value) { say('Вкажіть пробіг у формі «Ваше авто».', 'red'); $('km').focus(); return; }
+  if (num('km') > 3000000) { say('Перевірте пробіг: число завелике.', 'red'); $('km').focus(); return; }
+  const engine = $('en').value.replace(/\s/g, '');
+  if (engine && !/^[0-9A-ZА-ЯІЇЄ*-]{4,25}$/i.test(engine)) { say('Перевірте номер двигуна: лише літери, цифри, дефіс і зірочка.', 'red'); $('en').focus(); return; }
+  if (!$('oc').checked) { say('Поставте галочку згоди, щоб ми могли зберегти дані.', 'red'); $('oc').focus(); return; }
+  const fd = new FormData(), q = ownQ, title = found ? found.title : type === 'truck' ? 'Вантажне авто' : [$('brand').value, picked && picked[0]].filter(Boolean).join(' ');
+  fd.append('data', JSON.stringify({ q, title, year: Number($('year').value), km: num('km'), damage: damages(), note: $('dn').value, engine, consent: CONSENT }));
+  shots.forEach((s, i) => fd.append('photo', s.blob, (i + 1) + '.jpg'));
+  $('os').disabled = true; say('Надсилаємо…');
+  try {
+    const r = await fetch(API + 'owner-report', { method: 'POST', headers: { apikey: APIKEY }, body: fd }), d = await r.json().catch(() => ({}));
+    if (ownQ !== q) return;
+    if (!r.ok) { $('os').disabled = false; say({ too_many: 'Забагато надсилань за годину. Спробуйте пізніше.', bad_engine: 'Перевірте номер двигуна.', too_big: 'Фото завеликі. Приберіть частину.' }[d.error] || 'Не вдалося надіслати. Спробуйте ще раз.', 'red'); return; }
+    sentNo = d.no; draw(); say('Дякуємо, дані збережено, № ' + d.no + '. Щоб отримати попередню оцінку, залиште телефон у формі «Замовити звіт про оцінку».', 'green');
+    try { gtag('event', 'owner_report', { photos: shots.length }); } catch {}
+  } catch (x) { console.error('Стан авто:', x); if (ownQ === q) { $('os').disabled = false; say('Немає зв’язку. Спробуйте ще раз.', 'red'); } }
 });
 const ready = start();
 }

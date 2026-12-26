@@ -83,7 +83,7 @@ select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2
   <div class="pick"><label for="model">Модель і комплектація</label>
   <input id="model" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="opts" placeholder="Почніть вводити, напр. RAV4"><div id="opts" role="listbox" hidden></div></div><p class="hint" id="mh" hidden></p></div>
   <div class="two"><div><label for="year">Рік випуску</label><select id="year"></select></div>
-  <div><label for="km">Пробіг, км</label><input id="km" inputmode="numeric" autocomplete="off" placeholder="якщо знаєте"></div></div>
+  <div><label for="km">Пробіг, км</label><input id="km" inputmode="numeric" autocomplete="off" required aria-required="true" placeholder="обов’язково"></div></div>
 
   <h2>Продаж</h2>
   <div class="two"><div><label for="reg">Дата реєстрації на вас</label><input id="reg" type="date"></div>
@@ -120,6 +120,40 @@ select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2
   <div class="cta"><button class="p" id="ls">Надіслати заявку</button><a class="s" id="tg" href="https://t.me/Dimakrykun95" target="_blank" rel="noopener" onclick="gtagTelegramConversion()">Написати в Telegram</a></div><p id="lm" role="status"></p></form>
 </section>
 </main>
+<style>
+#own{margin-top:20px}#own h2{margin:0 0 6px}#own .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px}
+#own fieldset{border:0;padding:0;margin:14px 0 0}#own legend{font-weight:600;font-size:14px;padding:0}
+#dmg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+#own textarea{width:100%;min-height:76px;border:1px solid #aab3c2;border-radius:9px;font:inherit;padding:10px 12px;resize:vertical;color:var(--text)}
+#phb{display:flex;align-items:center;justify-content:center;min-height:50px;border:2px dashed var(--btn);border-radius:9px;color:var(--ink2);font-weight:700;cursor:pointer;margin:14px 0 0}#ph:focus-visible+#phb{outline:3px solid var(--blue);outline-offset:2px}
+#ph{position:absolute;opacity:0;width:1px!important;height:1px!important;padding:0!important}
+#phl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#phl button{position:relative;width:72px;height:72px;border:0;padding:0;border-radius:8px;overflow:hidden;cursor:pointer;background:#e3e8f0}#phl img{width:100%;height:100%;object-fit:cover;display:block}#phl span{position:absolute;right:0;top:0;width:26px;height:26px;background:rgba(10,15,30,.8);color:#fff;border-radius:0 0 0 8px;line-height:26px;font-size:17px}
+#own .ok1{align-items:flex-start;margin-top:18px;font-size:14.5px;font-weight:500;line-height:1.45}
+#os{width:100%;max-width:340px;min-height:50px;border:0;border-radius:9px;background:var(--btn);color:#fff;font:700 16px Manrope,sans-serif;cursor:pointer;margin-top:12px}#os:disabled{opacity:.7}
+#om{margin-top:10px;font-weight:600;font-size:15px}
+@media(max-width:800px){#own .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="w"><form class="card" id="own" novalidate>
+  <h2>Стан авто</h2>
+  <p class="hint">Необов’язково. За фото й пошкодженнями ми підкажемо, чи вигідніший звіт про оцінку.</p>
+  <p id="oq" style="font-weight:700;margin-top:8px" hidden></p>
+  <div class="in"><div>
+  <fieldset><legend>Пошкодження</legend><div id="dmg">
+  <label class="chk"><input type="checkbox" value="none">Немає</label><label class="chk"><input type="checkbox" value="body">Кузов, фарба</label>
+  <label class="chk"><input type="checkbox" value="accident">Було ДТП</label><label class="chk"><input type="checkbox" value="airbags">Подушки безпеки</label>
+  <label class="chk"><input type="checkbox" value="engine">Двигун</label><label class="chk"><input type="checkbox" value="gearbox">Коробка передач</label>
+  <label class="chk"><input type="checkbox" value="suspension">Ходова</label><label class="chk"><input type="checkbox" value="flood">Затоплення</label></div></fieldset>
+  <label for="dn">Опишіть пошкодження</label><textarea id="dn" maxlength="500" placeholder="Напр.: удар спереду справа, замінено капот"></textarea>
+  </div><div>
+  <label for="en">Номер двигуна</label><input id="en" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="якщо знаєте">
+  <p class="hint">Вибитий на блоці двигуна. У сучасному свідоцтві про реєстрацію його немає.</p>
+  <input type="file" id="ph" accept="image/*" multiple><label id="phb" for="ph">Додати фото авто, до 6</label>
+  <p class="hint">Кузов, салон, пошкодження, одометр. Без людей і документів.</p><div id="phl"></div>
+  </div></div>
+  <label class="chk ok1"><input type="checkbox" id="oc"><span>Я власник авто або маю його дозвіл. Погоджуюся, що ТОВ «ФОРВАРД КАР ЮА» збереже номер або VIN, пробіг, пошкодження, номер двигуна й фото та зможе показувати їх в історії цього авто в НомерОК. Ім’я й телефон туди не передаємо. <a href="/polityka-konfidentsiynosti#avto" target="_blank" rel="noopener">Докладніше</a></span></label>
+  <button id="os">Надіслати дані авто</button><p id="om" role="status"></p>
+</form>
+</div>
 
 <style>
 .info{padding:44px 16px 20px}.info h2{font-size:27px;margin-bottom:14px}
@@ -139,6 +173,6 @@ footer{background:var(--navy);color:rgba(255,255,255,.8);margin-top:32px;padding
 <footer><div class="w">© 2026 BROKSERVISAVTO · ТОВ «ФОРВАРД КАР ЮА» · вул. Бульварно-Кудрявська, 22, Київ · <a href="/polityka-konfidentsiynosti">Конфіденційність</a><br>Дані авто: відкритий реєстр МВС, сервіс НомерОК. Ціни нових авто: <a href="https://data.gov.ua/dataset/26d31ed8-8ec1-4263-abd4-89414cbcc1ec" target="_blank" rel="noopener">Мінекономіки, data.gov.ua</a>, III квартал 2026, ліцензія CC BY. Коефіцієнти: Порядок КМУ № 403. Ставки: ст. 173 ПКУ в редакції Закону № 5064-IX.</div></footer>
 
 <script src="/sale-tax/calc.js"></script>
-<script src="/sale-tax/app.js"></script>
+<script src="/sale-tax/app.js?v=2"></script>
 <script src="/call-track.js" defer></script>
 </body></html>
