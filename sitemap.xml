@@ -148,4 +148,12 @@
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
+  <!-- ═══ Калькулятор податку ═══ -->
+  <url>
+    <loc>https://brokservisavto.com/podatok-prodazh-avto</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
 </urlset>
