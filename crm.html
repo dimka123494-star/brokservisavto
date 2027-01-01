@@ -404,7 +404,8 @@ const utmText = raw => {
 
 /* період: розбивка лідів по роках і місяцях за created_at */
 const MONTHS = ["Січень","Лютий","Березень","Квітень","Травень","Червень","Липень","Серпень","Вересень","Жовтень","Листопад","Грудень"];
-const yearsFrom = leads => [...new Set(leads.map(l=>l.created_at?new Date(l.created_at).getFullYear():null).filter(Boolean))].sort((a,b)=>b-a);
+/* поточний рік є у фільтрі завжди, навіть якщо заявок за нього ще немає */
+const yearsFrom = leads => [...new Set([new Date().getFullYear(),...leads.map(l=>l.created_at?new Date(l.created_at).getFullYear():null).filter(Boolean)])].sort((a,b)=>b-a);
 /* year/month — рядки: "" = усі. month: "0".."11" */
 const inPeriod = (l,year,month) => {
   if(year===""&&month==="") return true;
